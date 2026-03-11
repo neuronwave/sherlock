@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sherlock Flow Visualization</title>
+  <style>
+    :root {
+      --bg: #f6f0e7;
+      --paper: #fffaf3;
+      --ink: #1f1b17;
+      --muted: #6a5e51;
+      --line: #d9c7ae;
+      --accent: #9d3d2b;
+      --accent-soft: #ead2bf;
+      --shadow: rgba(31, 27, 23, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #fff6ea 0, transparent 32%),
+        linear-gradient(180deg, #efe3d0 0, var(--bg) 24%, #efe5d8 100%);
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(255, 250, 243, 0.98), rgba(248, 236, 219, 0.95));
+      box-shadow: 0 18px 50px var(--shadow);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: 0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 70ch;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      position: sticky;
+      top: 20px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--paper);
+      box-shadow: 0 18px 45px var(--shadow);
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin-top: 0;
+    }
+
+    .panel p {
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filters label {
+      display: grid;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    .filters input,
+    .filters select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      font: inherit;
+      background: white;
+      color: var(--ink);
+    }
+
+    .detail-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .detail-item {
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .detail-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      gap: 16px;
+      padding-left: 26px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--accent-soft), var(--accent));
+    }
+
+    .step-card {
+      position: relative;
+      padding: 18px 18px 18px 20px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 243, 0.92);
+      box-shadow: 0 14px 30px var(--shadow);
+      cursor: pointer;
+      transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+    }
+
+    .step-card:hover,
+    .step-card.active {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 18px 36px rgba(157, 61, 43, 0.16);
+    }
+
+    .step-card::before {
+      content: attr(data-step);
+      position: absolute;
+      left: -34px;
+      top: 18px;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff9f2;
+      font-size: 0.8rem;
+      font-weight: bold;
+      box-shadow: 0 8px 18px rgba(157, 61, 43, 0.24);
+    }
+
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      align-items: start;
+    }
+
+    .step-top h3 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .time-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #6a2b1f;
+      white-space: nowrap;
+      font-size: 0.85rem;
+    }
+
+    .objective {
+      margin: 0 0 10px;
+      line-height: 1.45;
+    }
+
+    .commands,
+    .delta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 0.82rem;
+    }
+
+    .chip.flag {
+      background: #f8ede4;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <h1>Sherlock Flow Visualization</h1>
+      <p>
+        This viewer maps the reconstructed investigation from Baker Street to Victoria Station.
+        It is generated from the same step data used by the command-line ports, so the diagram
+        matches the actual story progression.
+      </p>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <h2>Navigator</h2>
+        <div class="filters">
+          <label>
+            Search
+            <input id="search" type="search" placeholder="Filter by location, command, or objective">
+          </label>
+          <label>
+            Step Window
+            <select id="dayFilter">
+              <option value="all">All steps</option>
+              <option value="Mon">Monday beats</option>
+              <option value="Tue">Tuesday beats</option>
+              <option value="Wed">Wednesday beats</option>
+              <option value="fixed">Fixed-time jumps only</option>
+            </select>
+          </label>
+        </div>
+
+        <h3 id="detailTitle">Select a step</h3>
+        <p id="detailLead">Click any card on the timeline to inspect its commands, state changes, and story text.</p>
+        <div class="detail-list" id="detailList"></div>
+      </aside>
+
+      <main class="timeline" id="timeline"></main>
+    </section>
+  </div>
+
+  <script src="sherlock_flow_data.js"></script>
+  <script>
+    const data = window.SHERLOCK_FLOW_DATA;
+    const timeline = document.getElementById("timeline");
+    const stats = document.getElementById("stats");
+    const searchInput = document.getElementById("search");
+    const dayFilter = document.getElementById("dayFilter");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailLead = document.getElementById("detailLead");
+    const detailList = document.getElementById("detailList");
+
+    const fixedCount = data.steps.filter((step) => step.absolute_time).length;
+    const locationCount = new Set(data.steps.map((step) => step.location)).size;
+    const commandCount = data.steps.reduce((count, step) => count + step.commands.length, 0);
+
+    [
+      `${data.step_count} story steps`,
+      `${locationCount} locations`,
+      `${fixedCount} fixed-time jumps`,
+      `${commandCount} accepted command variants`
+    ].forEach((text) => {
+      const pill = document.createElement("div");
+      pill.className = "stat";
+      pill.textContent = text;
+      stats.appendChild(pill);
+    });
+
+    function buildChips(items, className = "") {
+      if (!items.length) {
+        return "";
+      }
+      return items
+        .map((item) => `<span class="chip ${className}">${item}</span>`)
+        .join("");
+    }
+
+    function renderDetail(step) {
+      detailTitle.textContent = `Step ${step.id}: ${step.location}`;
+      detailLead.textContent = step.objective;
+      const rows = [
+        ["Commands", step.commands.join(", ")],
+        ["Response", step.response],
+        ["Look text", step.look],
+        ["Time", step.absolute_time || `+${step.advance_minutes} minutes`],
+      ];
+
+      if (step.add_items.length) {
+        rows.push(["Adds items", step.add_items.join(", ")]);
+      }
+      if (step.remove_items.length) {
+        rows.push(["Removes items", step.remove_items.join(", ")]);
+      }
+      if (step.add_flags.length) {
+        rows.push(["Adds flags", step.add_flags.join(", ")]);
+      }
+      if (step.require_items.length) {
+        rows.push(["Needs items", step.require_items.join(", ")]);
+      }
+      if (step.require_flags.length) {
+        rows.push(["Needs flags", step.require_flags.join(", ")]);
+      }
+
+      detailList.innerHTML = rows
+        .map(([label, value]) => `<div class="detail-item"><strong>${label}</strong>${value}</div>`)
+        .join("");
+    }
+
+    function stepMatchesFilters(step) {
+      const query = searchInput.value.trim().toLowerCase();
+      const filter = dayFilter.value;
+      const haystack = [
+        step.location,
+        step.objective,
+        step.response,
+        step.look,
+        ...step.commands,
+        ...step.add_items,
+        ...step.add_flags,
+      ].join(" ").toLowerCase();
+
+      if (query && !haystack.includes(query)) {
+        return false;
+      }
+
+      if (filter === "fixed") {
+        return Boolean(step.absolute_time);
+      }
+      if (filter !== "all") {
+        return step.absolute_time ? step.absolute_time.startsWith(filter) : false;
+      }
+      return true;
+    }
+
+    function renderTimeline() {
+      timeline.innerHTML = "";
+      const visibleSteps = data.steps.filter(stepMatchesFilters);
+
+      visibleSteps.forEach((step) => {
+        const card = document.createElement("article");
+        card.className = "step-card";
+        card.dataset.step = step.id;
+        card.innerHTML = `
+          <div class="step-top">
+            <div>
+              <h3>${step.location}</h3>
+            </div>
+            <div class="time-pill">${step.absolute_time || `+${step.advance_minutes} min`}</div>
+          </div>
+          <p class="objective">${step.objective}</p>
+          <div class="commands">${buildChips(step.commands)}</div>
+          <div class="delta-row">
+            ${buildChips(step.add_items, "flag")}
+            ${buildChips(step.add_flags, "flag")}
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          document.querySelectorAll(".step-card.active").forEach((node) => node.classList.remove("active"));
+          card.classList.add("active");
+          renderDetail(step);
+        });
+        timeline.appendChild(card);
+      });
+
+      if (visibleSteps.length) {
+        const firstCard = timeline.querySelector(".step-card");
+        if (firstCard) {
+          firstCard.classList.add("active");
+          renderDetail(visibleSteps[0]);
+        }
+      } else {
+        detailTitle.textContent = "No matching steps";
+        detailLead.textContent = "Adjust the filters to bring steps back into view.";
+        detailList.innerHTML = "";
+      }
+    }
+
+    searchInput.addEventListener("input", renderTimeline);
+    dayFilter.addEventListener("change", renderTimeline);
+    renderTimeline();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+.DS_Store
+
+# Local dependency bundles
+.deps/
+
+# Python caches and virtualenvs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Ruby tooling
+.bundle/
+.ruby-lsp/
+
+# Editor settings
+.idea/
+.vscode/
+
+# Terminal/editor swap files
+*.log
+*.swp
